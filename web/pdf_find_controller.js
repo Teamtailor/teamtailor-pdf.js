@@ -576,7 +576,32 @@ class PDFFindController {
       return;
     }
     this._scrollMatches = false; // Ensure that scrolling only happens once.
-    element.scrollIntoView({ block: "start", inline: "center" });
+
+    // Native `scrollIntoView` also scrolls the page embedding the viewer,
+    // which moves the toolbar out of sight when the viewer is in an iframe.
+    const container = element.closest(".pdfViewer")?.parentElement;
+    if (!container) {
+      element.scrollIntoView({ block: "start", inline: "center" });
+      return;
+    }
+    const elementRect = element.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const marginTop =
+      parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+    container.scrollTo({
+      top:
+        container.scrollTop +
+        elementRect.top -
+        containerRect.top -
+        container.clientTop -
+        marginTop,
+      left:
+        container.scrollLeft +
+        elementRect.left -
+        containerRect.left -
+        container.clientLeft +
+        (elementRect.width - container.clientWidth) / 2,
+    });
   }
 
   #reset() {
